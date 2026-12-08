@@ -30,8 +30,8 @@ void getData(vector <menuItemType>& menuList)
     getline(sk, temp);
     while (getline(sk, temp))
     {
-        stringstream ss(temp);                // read from the line, not from the file
-        menuItemType patiekalas;         // one empty card
+        stringstream ss(temp);
+        menuItemType patiekalas;
         getline(ss, patiekalas.menuItem, ',');
         ss >> patiekalas.menuPrice;
         menuList.push_back(patiekalas);
@@ -55,7 +55,7 @@ int ShowMenu(vector <menuItemType>& menuList, int pasirinktas_numberis[], int po
     {
         cout << "\nPatiekalo numeris: ";
         cin >> pasirinktas_numberis[l];
-        while (cin.fail() || pasirinktas_numberis[l] < 0 || pasirinktas_numberis[l] > menuList.size())
+        while (cin.fail() || cin.peek() != '\n' || pasirinktas_numberis[l] < 0 || pasirinktas_numberis[l] > menuList.size())
         {
             cin.clear();
             cin.ignore(1000, '\n');
@@ -71,7 +71,7 @@ int ShowMenu(vector <menuItemType>& menuList, int pasirinktas_numberis[], int po
         {
             cout << "Porciju skaicius: ";
             cin >> porciju_numeris[l];
-            while (cin.fail() || porciju_numeris[l] < 1 || porciju_numeris[l] > 100)
+            while (cin.fail() || cin.peek() != '\n' || porciju_numeris[l] < 1 || porciju_numeris[l] > 100)
             {
                 cin.clear();
                 cin.ignore(1000, '\n');
@@ -84,6 +84,41 @@ int ShowMenu(vector <menuItemType>& menuList, int pasirinktas_numberis[], int po
     while (y == "true" && l < 100);
 
     return l;
+}
+void printCheck(vector <menuItemType>& menuList, int pasirinktas_numberis[], int porciju_numeris[], int kiekis)
+{
+    stringstream saskaita;
+    saskaita << fixed << setprecision(2);
+    double tarpine_suma = 0;
+
+    saskaita << "\n============= SĄSKAITA =============" << endl;
+    for (int i = 0; i < kiekis; i++)
+    {
+        int nr = pasirinktas_numberis[i] - 1;
+        double eilutes_suma = porciju_numeris[i] * menuList[nr].menuPrice;
+        tarpine_suma = tarpine_suma + eilutes_suma;
+        saskaita << setw(3) << porciju_numeris[i] << " x " << setw(7) << eilutes_suma << "€   " << menuList[nr].menuItem << endl;
+    }
+
+    double mokesciai = tarpine_suma * PVM;
+    double galutine_suma = tarpine_suma + mokesciai;
+
+    saskaita << string(36, '-') << endl;
+    saskaita << "Tarpinė suma      " << setw(7) << tarpine_suma << "€" << endl;
+    saskaita << "Mokesčiai (21%)   " << setw(7) << mokesciai << "€" << endl;
+    saskaita << "Galutinė suma     " << setw(7) << galutine_suma << "€" << endl;
+
+    cout << saskaita.str();
+
+    ofstream rasymas("receipt.txt");
+    if (rasymas.fail())
+    {
+        cout << "Nepavyko sukurti failo receipt.txt" << endl;
+        return;
+    }
+    rasymas << saskaita.str();
+    rasymas.close();
+    cout << "\nSaskaita issaugota faile receipt.txt" << endl;
 }
 
 
@@ -102,7 +137,11 @@ int main()
     if(TN == "TAIP")
     {
         getData(menuList);
-        ShowMenu(menuList, pasirinktas_numberis ,porciju_numeris);
+        pab_skaic = ShowMenu(menuList, pasirinktas_numberis ,porciju_numeris);
+        if (pab_skaic > 0)
+            printCheck(menuList, pasirinktas_numberis, porciju_numeris, pab_skaic);
+        else
+            cout << "Nieko neuzsisakete." << endl;
     }
     if(TN=="NE")
     {
